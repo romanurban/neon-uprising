@@ -180,6 +180,8 @@ body.touch .wS{display:inline}
 #bReload{right:calc(132px + env(safe-area-inset-right));bottom:100px;width:52px;height:52px;font-size:20px!important}
 #bTank{right:calc(40px + env(safe-area-inset-right));bottom:148px;width:62px;height:62px;border-color:rgba(255,176,32,.8)!important;display:none}
 #bView{right:calc(196px + env(safe-area-inset-right));bottom:104px;width:46px;height:46px;font-size:11px!important}
+#bTurn{right:calc(108px + env(safe-area-inset-right));bottom:170px;width:54px;height:54px;font-size:13px!important}
+#lookBtn{display:none;font:700 13px Orbitron,sans-serif;color:#fff;background:transparent;border:1px solid rgba(63,240,255,.5);border-radius:6px;padding:6px 12px;margin:10px 0 0 6px;cursor:pointer}body.touch #lookBtn{display:inline-block}
 #bPause{left:50%;top:8px;transform:translateX(-50%);width:42px;height:42px;font-size:14px!important}
 body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
 #tbtns.nearTank #bTank{display:block}
@@ -206,7 +208,7 @@ body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
   <div id="health"><div class="hrow"><b id="hpN">100</b><div class="bar"><i id="hpF"></i></div></div><div class="bar wing"><i id="wgF"></i></div></div>
   <div id="ammoBox"><b id="ammo">60</b><span id="ammoNote"></span></div>
   <div id="weap"><div class="on" title="Machine gun"><b>1</b><span class="wL">Machine gun</span><span class="wS">Gun</span></div><div title="Disc"><b>2</b><span class="wL">Disc</span><span class="wS">Disc</span></div><div title="Lightsaber"><b>3</b><span class="wL">Lightsaber</span><span class="wS">Saber</span></div><div title="Bazooka"><b>4</b><span class="wL">Bazooka</span><span class="wS">Bazooka</span></div><div title="Gas grenade"><b>5</b><span class="wL">Gas grenade</span><span class="wS">Gas</span></div><div title="Laser"><b>6</b><span class="wL">Laser</span><span class="wS">Laser</span></div></div>
-  <div id="tbtns"><button id="bFire">FIRE</button><button id="bFly">FLY</button><button id="bReload" aria-label="Reload">↻</button><button id="bTank">TANK</button><button id="bView">VIEW</button><button id="bPause" aria-label="Pause">II</button></div>
+  <div id="tbtns"><button id="bFire">FIRE</button><button id="bFly">FLY</button><button id="bReload" aria-label="Reload">↻</button><button id="bTank">TANK</button><button id="bView">VIEW</button><button id="bPause" aria-label="Pause">II</button><button id="bTurn" aria-label="Turn around">180°</button></div>
   <div id="toast"></div>
   <div id="waveBan"><b></b><span></span></div>
   <div id="upg"><div class="card"></div><div class="card"></div><div class="card"></div><i id="upgBar"></i></div>
@@ -223,7 +225,7 @@ body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
       <button id="play" disabled>Play</button><button id="leaveBtn">Main menu</button>
       <p class="small" id="status">Loading the city…</p>
       <button id="musBtn" style="font:700 13px Orbitron,sans-serif;color:#fff;background:transparent;border:1px solid rgba(63,240,255,.5);border-radius:6px;padding:6px 12px;margin-top:10px;cursor:pointer">♪ Music</button>
-      <button id="medBtn">★ Medals</button>
+      <button id="medBtn">★ Medals</button><button id="lookBtn">↻ Turn speed</button>
       <div id="coop"><button id="hostBtn">Host co-op</button><input id="joinCode" maxlength="5" placeholder="CODE" aria-label="Room code" autocomplete="off"><button id="joinBtn">Join</button><p class="small" id="netStatus">Play together: one player hosts and shares the code.</p></div>
       <ul class="keys">
         <li><b>W A S D</b>move</li><li><b>Mouse</b>aim</li>
@@ -232,7 +234,7 @@ body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
         <li><b>C</b>crouch behind cover</li><li><b>E</b>get in or out of the tank</li><li><b>T</b>aim assist on or off (on at start)</li><li><b>M</b>music on or off</li><li><b>Esc</b>pause</li>
       </ul>
       <ul class="keys tkeys">
-        <li><b>Left thumb</b>drag to move, push all the way to run</li><li><b>Right thumb</b>swipe to look and aim</li>
+        <li><b>Left thumb</b>drag to move, push all the way to run</li><li><b>Right thumb</b>swipe to turn and aim, also while holding FIRE or FLY</li><li><b>180°</b>turn around</li>
         <li><b>FIRE</b>attack</li><li><b>FLY</b>tap to jump, hold to fly</li>
         <li><b>Weapon bar</b>tap a weapon to switch</li><li><b>TANK</b>appears next to the tank</li>
         <li><b>VIEW</b>back view or first-person</li><li><b>II</b>pause</li>
@@ -2728,6 +2730,12 @@ function useTank() { if (state !== 'play') return; if (inTank) exitTank(); else 
 
 // ---------- touch controls: left thumb joystick, right thumb look, on-screen buttons ----------
 const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; let lookId = null, lookX = 0, lookY = 0;
+// phone turn speed: 3 steps, saved; step 2 is the default (faster than the old speed, which was step 1)
+const LOOKS = [0.0055, 0.0082, 0.0115]; let lookLvl = 1; try { const v = localStorage.getItem('neonUprisingLook'); if (v !== null) lookLvl = Math.max(0, Math.min(2, +v)); } catch (e) {}
+function lookLabel() { const b = $('lookBtn'); if (b) b.textContent = '↻ Turn speed ' + (lookLvl + 1) + '/3'; }
+function lookMove(dx, dy) { if (state !== 'play') return; const k = LOOKS[lookLvl]; P.yaw -= dx * k * aimSlow; P.pitch = Math.max(-1.45, Math.min(1.45, P.pitch - dy * k * 0.8 * aimSlow)); }
+let turnLeft = 0; // quick 180° turn, spread over a few frames
+function quickTurn(dt) { if (turnLeft <= 0 || state !== 'play') { turnLeft = 0; return; } const st = Math.min(turnLeft, dt * Math.PI / 0.2); P.yaw += st; turnLeft -= st; }
 if (TOUCH) {
   noLock = true;
   const tc = $('tc'), base = $('stickBase'), knob = $('stickKnob'), SR = 55;
@@ -2742,7 +2750,7 @@ if (TOUCH) {
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (t.identifier === stick.id) { let dx = t.clientX - stick.ox, dy = t.clientY - stick.oy; const l = Math.hypot(dx, dy); if (l > SR) { dx *= SR / l; dy *= SR / l; } stick.x = dx / SR; stick.y = dy / SR; knob.style.transform = `translate(${dx}px,${dy}px)`; }
-      else if (t.identifier === lookId) { if (state === 'play') { P.yaw -= (t.clientX - lookX) * 0.0055 * aimSlow; P.pitch = Math.max(-1.45, Math.min(1.45, P.pitch - (t.clientY - lookY) * 0.0045 * aimSlow)); } lookX = t.clientX; lookY = t.clientY; }
+      else if (t.identifier === lookId) { lookMove(t.clientX - lookX, t.clientY - lookY); lookX = t.clientX; lookY = t.clientY; }
     }
   }, { passive: false });
   const endT = e => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; base.style.display = 'none'; } if (t.identifier === lookId) lookId = null; } };
@@ -2752,6 +2760,12 @@ if (TOUCH) {
     const up = e => { e.preventDefault(); b.classList.remove('on'); off && off(); }; b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false }); };
   hold('bFire', () => { mouseDown = true; }, () => { mouseDown = false; });
   hold('bFly', () => { keys.Space = true; }, () => { keys.Space = false; });
+  // drag a thumb on FIRE or FLY to turn and aim while shooting or flying
+  for (const id of ['bFire', 'bFly']) { const b = $(id), d = { id: null, x: 0, y: 0 };
+    b.addEventListener('touchstart', e => { const t = e.changedTouches[0]; d.id = t.identifier; d.x = t.clientX; d.y = t.clientY; }, { passive: false });
+    b.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === d.id) { lookMove(t.clientX - d.x, t.clientY - d.y); d.x = t.clientX; d.y = t.clientY; } }, { passive: false });
+    const end = e => { for (const t of e.changedTouches) if (t.identifier === d.id) d.id = null; }; b.addEventListener('touchend', end); b.addEventListener('touchcancel', end); }
+  hold('bTurn', () => { if (turnLeft <= 0) turnLeft = Math.PI; });
   hold('bReload', () => reload());
   hold('bTank', () => useTank());
   hold('bView', () => toggleView());
@@ -3236,6 +3250,7 @@ function respawn() {
 }
 
 $('hostBtn').addEventListener('click', () => hostGame());
+lookLabel(); $('lookBtn').addEventListener('click', () => { lookLvl = (lookLvl + 1) % 3; lookLabel(); try { localStorage.setItem('neonUprisingLook', String(lookLvl)); } catch (e) {} });
 const musLabel = () => $('musBtn').textContent = MUS.on ? '♪ Music on' : '♪ Music off'; musLabel();
 $('musBtn').addEventListener('click', () => { audioInit(); toggleMusic(); musLabel(); });
 $('joinBtn').addEventListener('click', () => joinGame($('joinCode').value));
@@ -3262,7 +3277,7 @@ function frame(now) {
     }
   }
   if (state !== 'paused' || NET.on) {
-    if (state === 'play') { updatePlayer(dt); updateAimAssist(dt); } else if (!NET.on || state === 'lobby') updateMenuCam(dt);
+    if (state === 'play') { quickTurn(dt); updatePlayer(dt); updateAimAssist(dt); } else if (!NET.on || state === 'lobby') updateMenuCam(dt);
     updateHero(dt); updateHandLaser(dt);
     for (const r of robots.slice()) { if (NET.client) netAnimRobot(r, dt); else robotTick(r, dt); }
     if (!NET.client) separate(); netTick(dt); updateBolts(dt); updateMissiles(dt); updateDisc(dt); updateRockets(dt); updateEDiscs(dt); updateBeams(dt); updateGas(dt); updateParticles(dt); updateDebris(dt); updateBreakables(dt); updateFx(dt); updateRain(dt); updateMeds(dt, now); updateCores(dt); updateDrones(dt);
