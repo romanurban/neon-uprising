@@ -127,7 +127,9 @@ h1{font:900 clamp(38px,6vw,64px)/1.02 Orbitron,sans-serif;margin:0 0 14px;color:
 #play:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 #play:disabled{opacity:.5;cursor:wait}
 .small{color:var(--dim);font-size:15px;margin:12px 0 0}
-#coop{margin:14px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#coop button{font:700 14px Orbitron,sans-serif;color:#fff;background:rgba(255,63,164,.18);border:2px solid #ff3fa4;border-radius:6px;padding:9px 14px;cursor:pointer}#coop input{font:700 16px Orbitron,sans-serif;width:92px;padding:8px;border-radius:6px;border:2px solid rgba(63,240,255,.5);background:rgba(10,5,24,.6);color:#fff;text-transform:uppercase;letter-spacing:2px;text-align:center}#netStatus{width:100%;margin:4px 0 0}#roomTag{position:absolute;left:50%;top:10px;transform:translateX(-50%);font:700 13px Orbitron,sans-serif;color:#ff8fd0;text-shadow:0 0 6px #000;pointer-events:none}
+#coop{margin:14px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#coop button{font:700 14px Orbitron,sans-serif;color:#fff;background:rgba(255,63,164,.18);border:2px solid #ff3fa4;border-radius:6px;padding:9px 14px;cursor:pointer}#coop input{font:700 16px Orbitron,sans-serif;width:92px;padding:8px;border-radius:6px;border:2px solid rgba(63,240,255,.5);background:rgba(10,5,24,.6);color:#fff;text-transform:uppercase;letter-spacing:2px;text-align:center}#netStatus{width:100%;margin:4px 0 0}#roomTag{position:absolute;left:50%;top:10px;transform:translateX(-50%);font:700 15px Orbitron,sans-serif;letter-spacing:2px;color:#ff8fd0;text-shadow:0 0 6px #000;pointer-events:none}body.touch #roomTag{top:56px}
+#roomBox{display:none;margin:0 0 18px}#roomBox.on{display:block}#roomBox .rl{font:700 13px Orbitron,sans-serif;color:#ff8fd0;letter-spacing:2px}#roomCode{font:900 54px Orbitron,sans-serif;color:#fff;letter-spacing:8px;text-shadow:0 0 18px #ff3fa4;margin:2px 0 4px;user-select:all;-webkit-user-select:all}#roomPlayers{font:700 18px Rajdhani,sans-serif;color:var(--cyan)}
+#leaveBtn{display:none;font:700 13px Orbitron,sans-serif;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:9px 14px;margin:10px 0 0 10px;cursor:pointer;vertical-align:middle}#leaveBtn.on{display:inline-block}
 .keys{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:16px;color:#d8d0f0}
 .keys b{color:#fff;font-weight:700;margin-right:6px}
 h2{font:700 20px Orbitron,sans-serif;margin:0 0 14px;color:#fff}
@@ -217,7 +219,8 @@ body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
       <h1 id="title">Neon Uprising</h1>
       <p class="lede" id="lede">The city's AGI has turned its machines on us, and they are hunting you. Fight back with a machine gun, a throwing disc, a lightsaber, a bazooka and gas grenades, duck into shops for cover, and aim for the glowing weak spots.</p>
       <p id="result"></p>
-      <button id="play" disabled>Play</button>
+      <div id="roomBox"><div class="rl">ROOM CODE</div><div id="roomCode"></div><div id="roomPlayers"></div></div>
+      <button id="play" disabled>Play</button><button id="leaveBtn">Main menu</button>
       <p class="small" id="status">Loading the city…</p>
       <button id="musBtn" style="font:700 13px Orbitron,sans-serif;color:#fff;background:transparent;border:1px solid rgba(63,240,255,.5);border-radius:6px;padding:6px 12px;margin-top:10px;cursor:pointer">♪ Music</button>
       <button id="medBtn">★ Medals</button>
@@ -2657,7 +2660,12 @@ function showMenu(mode) {
   const res = $('result');
   if (mode === 'dead') { $('title').textContent = 'You were destroyed'; $('lede').style.display = 'none'; res.textContent = `Wave ${Math.max(1, wave.n)} · Score ${score} · ${kills} robot${kills === 1 ? '' : 's'} destroyed`; res.classList.add('on'); $('play').textContent = 'Play again'; }
   else if (mode === 'pause') { $('title').textContent = 'Paused'; $('lede').style.display = 'none'; res.textContent = `Score ${score} · ${kills} destroyed · health ${Math.ceil(P.hp)}`; res.classList.add('on'); $('play').textContent = 'Resume'; }
-  $('coop').style.display = NET.on ? 'none' : ''; $('play').style.visibility = '';
+  else if (mode === 'lobby') { $('title').textContent = 'Co-op'; $('lede').style.display = 'none'; res.classList.remove('on'); $('play').textContent = 'Start'; }
+  else if (mode === 'main') { $('title').textContent = 'Neon Uprising'; $('lede').style.display = ''; res.classList.remove('on'); $('play').textContent = 'Play'; }
+  $('coop').style.display = NET.on ? 'none' : ''; $('play').style.visibility = mode === 'lobby' && !NET.host ? 'hidden' : '';
+  $('roomBox').classList.toggle('on', NET.on); roomInfo();
+  $('leaveBtn').textContent = NET.on ? 'Leave room' : 'Main menu'; $('leaveBtn').classList.toggle('on', mode === 'pause' || mode === 'lobby' || (mode === 'dead' && NET.on));
+  if (mode === 'lobby' && !NET.host) $('status').textContent = 'Waiting for the host to start…'; else if (mode) $('status').textContent = mode === 'main' && !TOUCH ? 'Click Play, then click the game to grab the mouse.' : '';
   showBest();
 }
 function die() {
@@ -2667,6 +2675,19 @@ function die() {
   showMenu('dead');
 }
 function pause() { if (state !== 'play') return; state = 'paused'; mouseDown = false; if (TOUCH) touchReset(); showMenu('pause'); }
+function roomInfo() { if (!NET.on) return; $('roomCode').textContent = NET.code; const n = NET.host ? NET.conns.size + 1 : (NET.lobN || 2); $('roomPlayers').textContent = 'Players ' + n + '/4'; }
+function netClose() { // leave the co-op room on this machine (joiners of a host see 'The host left the game')
+  for (const id of [...NET.remotes.keys()]) removeRemote(id);
+  try { NET.peer && NET.peer.destroy(); } catch (e) {}
+  Object.assign(NET, { on: false, host: false, client: false, peer: null, hostConn: null, myId: 'H', code: '' }); NET.conns.clear();
+  if (inTank) exitTank(); tank.driver = null; $('roomTag').textContent = '';
+}
+function toMainMenu() {
+  best = Math.max(best, score); saveBest(); if (NET.on) netClose(); mouseDown = false; if (TOUCH) touchReset();
+  if (document.pointerLockElement) document.exitPointerLock();
+  newGame(); state = 'menu'; showMenu('main');
+}
+function phoneScreen() { if (!TOUCH) return; touchReset(); try { const d = document.documentElement, r = d.requestFullscreen || d.webkitRequestFullscreen; if (r && !document.fullscreenElement) { const q = r.call(d); if (q && q.catch) q.catch(() => {}); } } catch (e) {} try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
 function lock() {
   if (noLock) return;
   try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = true; }); } catch (e) { noLock = true; }
@@ -2675,10 +2696,12 @@ document.addEventListener('pointerlockerror', () => { noLock = true; if (state =
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; if (!locked && state === 'play') pause(); });
 $('play').addEventListener('click', () => {
   audioInit(); if (NET.on && state === 'dead') return;
+  if (state === 'lobby') { if (!NET.host) return; netBroadcast({ t: 'go' }); startPlay(); phoneScreen(); return; }
   if (state === 'menu' || state === 'dead') newGame();
   state = 'play'; $('menu').classList.add('off'); $('hud').classList.add('on'); last = performance.now(); lock();
-  if (TOUCH) { touchReset(); try { const d = document.documentElement, r = d.requestFullscreen || d.webkitRequestFullscreen; if (r && !document.fullscreenElement) { const q = r.call(d); if (q && q.catch) q.catch(() => {}); } } catch (e) {} try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
+  phoneScreen();
 });
+$('leaveBtn').addEventListener('click', () => toMainMenu());
 cv.addEventListener('mousedown', e => { if (state !== 'play') return; if (!locked && !noLock) lock(); if (e.button === 0) mouseDown = true; });
 addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
 addEventListener('blur', () => { mouseDown = false; for (const k in keys) keys[k] = false; });
@@ -2983,7 +3006,7 @@ function hostGame() {
     const code = makeCode(), peer = new Peer('neonupr-' + code.toLowerCase(), peerOpts());
     peer.on('open', () => {
       Object.assign(NET, { on: true, host: true, client: false, peer, code, myId: 'H' }); netStatus('Room ' + code);
-      newGame(); startPlay(); toast('Room ' + code + ' · friends join with this code');
+      newGame(); state = 'lobby'; showMenu('lobby');
     });
     peer.on('connection', conn => onJoinerConn(conn));
     peer.on('error', e => { if (e.type === 'unavailable-id' && n < 4) { peer.destroy(); tryOpen(n + 1); } else netStatus('Could not open a room (' + e.type + ')'); });
@@ -2996,11 +3019,11 @@ function onJoinerConn(conn) {
     const used = new Set([...NET.remotes.values()].map(r => r.slot)); let slot = 1; while (used.has(slot)) slot++;
     const id = 'P' + slot + '-' + Math.random().toString(36).slice(2, 6);
     const rm = makeRemote(id, slot); NET.remotes.set(id, rm); NET.conns.set(id, { conn, rm });
-    netSend(conn, { t: 'welcome', id, slot, code: NET.code, broken: breakables.map((b, i) => b.broken ? i : -1).filter(i => i >= 0) });
-    toast('P' + (slot + 1) + ' joined'); sfx.heal();
+    netSend(conn, { t: 'welcome', id, slot, code: NET.code, started: state !== 'lobby', n: NET.conns.size + 1, broken: breakables.map((b, i) => b.broken ? i : -1).filter(i => i >= 0) });
+    toast('P' + (slot + 1) + ' joined'); sfx.heal(); netBroadcast({ t: 'lob', n: NET.conns.size + 1 }); roomInfo();
   });
   conn.on('data', m => { const c = [...NET.conns.entries()].find(([, v]) => v.conn === conn); if (c) onNetMsg(m, c[0]); });
-  const drop = () => { for (const [id, v] of NET.conns) if (v.conn === conn) { NET.conns.delete(id); removeRemote(id); if (tank.driver === id) tank.driver = null; toast('P' + (v.rm.slot + 1) + ' left'); } };
+  const drop = () => { for (const [id, v] of NET.conns) if (v.conn === conn) { NET.conns.delete(id); removeRemote(id); if (tank.driver === id) tank.driver = null; toast('P' + (v.rm.slot + 1) + ' left'); netBroadcast({ t: 'lob', n: NET.conns.size + 1 }); roomInfo(); } };
   conn.on('close', drop); conn.on('error', drop);
 }
 function joinGame(code) {
@@ -3012,11 +3035,15 @@ function joinGame(code) {
     const conn = peer.connect('neonupr-' + code.toLowerCase(), { reliable: true });
     const to = setTimeout(() => { if (!NET.client) { netStatus('No room ' + code + ' found'); peer.destroy(); } }, 9000);
     conn.on('data', m => {
+      if (m.t !== 'welcome' && m.t !== 'full' && !NET.client) return; // late messages after leaving the room
       if (m.t === 'welcome') {
         clearTimeout(to); Object.assign(NET, { on: true, host: false, client: true, peer, hostConn: conn, code: m.code, myId: m.id, slot: m.slot });
         newGame(true); m.broken.forEach(i => breakables[i] && !breakables[i].broken && smash(breakables[i], 0, 1, true));
-        P.pos.set(pick([-11, 11]), 0, 14 + m.slot * 2); startPlay(); toast('Joined room ' + m.code);
-      } else if (m.t === 'full') { netStatus('That room is full (4 players)'); }
+        P.pos.set(pick([-11, 11]), 0, 14 + m.slot * 2); NET.lobN = m.n || 2;
+        if (m.started) { startPlay(); toast('Joined room ' + m.code); } else { state = 'lobby'; showMenu('lobby'); }
+      } else if (m.t === 'go') { if (state === 'lobby') { startPlay(); phoneScreen(); } }
+      else if (m.t === 'lob') { NET.lobN = m.n; if (state !== 'play') roomInfo(); }
+      else if (m.t === 'full') { netStatus('That room is full (4 players)'); }
       else onNetMsg(m, 'H');
     });
     conn.on('close', () => { if (NET.client) netLeft('The host left the game'); });
@@ -3025,10 +3052,7 @@ function joinGame(code) {
   peer.on('error', e => netStatus(e.type === 'peer-unavailable' ? 'No room ' + code + ' found' : 'Could not connect (' + e.type + ')'));
 }
 function netLeft(msg) {
-  for (const id of [...NET.remotes.keys()]) removeRemote(id);
-  try { NET.peer && NET.peer.destroy(); } catch (e) {}
-  Object.assign(NET, { on: false, host: false, client: false, peer: null, hostConn: null, myId: 'H', code: '' }); NET.conns.clear();
-  if (inTank) exitTank(); tank.driver = null;
+  netClose();
   state = 'dead'; if (document.pointerLockElement) document.exitPointerLock(); showMenu('dead'); $('title').textContent = msg; $('roomTag').textContent = '';
 }
 
@@ -3238,11 +3262,11 @@ function frame(now) {
     }
   }
   if (state !== 'paused' || NET.on) {
-    if (state === 'play') { updatePlayer(dt); updateAimAssist(dt); } else if (!NET.on) updateMenuCam(dt);
+    if (state === 'play') { updatePlayer(dt); updateAimAssist(dt); } else if (!NET.on || state === 'lobby') updateMenuCam(dt);
     updateHero(dt); updateHandLaser(dt);
     for (const r of robots.slice()) { if (NET.client) netAnimRobot(r, dt); else robotTick(r, dt); }
     if (!NET.client) separate(); netTick(dt); updateBolts(dt); updateMissiles(dt); updateDisc(dt); updateRockets(dt); updateEDiscs(dt); updateBeams(dt); updateGas(dt); updateParticles(dt); updateDebris(dt); updateBreakables(dt); updateFx(dt); updateRain(dt); updateMeds(dt, now); updateCores(dt); updateDrones(dt);
-    if (state === 'play' || NET.host) {
+    if ((state === 'play' || NET.host) && state !== 'lobby') {
       if (!NET.client) {
         jugT -= dt; if (jugT <= 0 && !robots.some(q => q.T.boss)) { jugT = 1e9; spawnRobot('jugg'); toast('Juggernaut incoming!'); }
         waveTick(dt);
@@ -3256,7 +3280,7 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 const hot = window.claude && window.claude.hot;
-const start = d => { if (d && d.med && d.med.got) { Object.assign(MED.got, d.med.got); for (const k in d.med.s) if (k === 'types') { for (const t of d.med.s.types) if (!MED.s.types.includes(t)) MED.s.types.push(t); } else MED.s[k] = Math.max(MED.s[k] || 0, d.med.s[k]); medLabel(); } best = Math.max((d && d.best) | 0, loadBest()); showBest(); $('play').disabled = false; $('status').textContent = 'Click Play, then click the game to grab the mouse.'; };
+const start = d => { if (d && d.med && d.med.got) { Object.assign(MED.got, d.med.got); for (const k in d.med.s) if (k === 'types') { for (const t of d.med.s.types) if (!MED.s.types.includes(t)) MED.s.types.push(t); } else MED.s[k] = Math.max(MED.s[k] || 0, d.med.s[k]); medLabel(); } best = Math.max((d && d.best) | 0, loadBest()); showBest(); $('play').disabled = false; $('status').textContent = TOUCH ? '' : 'Click Play, then click the game to grab the mouse.'; };
 if (hot && hot.snapshot) hot.snapshot(() => ({ best, med: MED }));
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 requestAnimationFrame(frame);
