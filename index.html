@@ -180,7 +180,6 @@ body.touch .wS{display:inline}
 #bReload{right:calc(132px + env(safe-area-inset-right));bottom:100px;width:52px;height:52px;font-size:20px!important}
 #bTank{right:calc(40px + env(safe-area-inset-right));bottom:148px;width:62px;height:62px;border-color:rgba(255,176,32,.8)!important;display:none}
 #bView{right:calc(196px + env(safe-area-inset-right));bottom:104px;width:46px;height:46px;font-size:11px!important}
-#bTurn{right:calc(108px + env(safe-area-inset-right));bottom:170px;width:54px;height:54px;font-size:13px!important}
 #lookBtn{display:none;font:700 13px Orbitron,sans-serif;color:#fff;background:transparent;border:1px solid rgba(63,240,255,.5);border-radius:6px;padding:6px 12px;margin:10px 0 0 6px;cursor:pointer}body.touch #lookBtn{display:inline-block}
 #bPause{left:50%;top:8px;transform:translateX(-50%);width:42px;height:42px;font-size:14px!important}
 body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
@@ -208,7 +207,7 @@ body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
   <div id="health"><div class="hrow"><b id="hpN">100</b><div class="bar"><i id="hpF"></i></div></div><div class="bar wing"><i id="wgF"></i></div></div>
   <div id="ammoBox"><b id="ammo">60</b><span id="ammoNote"></span></div>
   <div id="weap"><div class="on" title="Machine gun"><b>1</b><span class="wL">Machine gun</span><span class="wS">Gun</span></div><div title="Disc"><b>2</b><span class="wL">Disc</span><span class="wS">Disc</span></div><div title="Lightsaber"><b>3</b><span class="wL">Lightsaber</span><span class="wS">Saber</span></div><div title="Bazooka"><b>4</b><span class="wL">Bazooka</span><span class="wS">Bazooka</span></div><div title="Gas grenade"><b>5</b><span class="wL">Gas grenade</span><span class="wS">Gas</span></div><div title="Laser"><b>6</b><span class="wL">Laser</span><span class="wS">Laser</span></div></div>
-  <div id="tbtns"><button id="bFire">FIRE</button><button id="bFly">FLY</button><button id="bReload" aria-label="Reload">↻</button><button id="bTank">TANK</button><button id="bView">VIEW</button><button id="bPause" aria-label="Pause">II</button><button id="bTurn" aria-label="Turn around">180°</button></div>
+  <div id="tbtns"><button id="bFire">FIRE</button><button id="bFly">FLY</button><button id="bReload" aria-label="Reload">↻</button><button id="bTank">TANK</button><button id="bView">VIEW</button><button id="bPause" aria-label="Pause">II</button></div>
   <div id="toast"></div>
   <div id="waveBan"><b></b><span></span></div>
   <div id="upg"><div class="card"></div><div class="card"></div><div class="card"></div><i id="upgBar"></i></div>
@@ -234,7 +233,7 @@ body.tank #bFly,body.tank #bView,body.tank #bReload{display:none}
         <li><b>C</b>crouch behind cover</li><li><b>E</b>get in or out of the tank</li><li><b>T</b>aim assist on or off (on at start)</li><li><b>M</b>music on or off</li><li><b>Esc</b>pause</li>
       </ul>
       <ul class="keys tkeys">
-        <li><b>Left thumb</b>drag to move, push all the way to run</li><li><b>Right thumb</b>swipe to turn and aim, also while holding FIRE or FLY</li><li><b>180°</b>turn around</li>
+        <li><b>Left thumb</b>drag to move, push all the way to run</li><li><b>Right thumb</b>swipe to turn and aim, also while holding FIRE or FLY</li>
         <li><b>FIRE</b>attack</li><li><b>FLY</b>tap to jump, hold to fly</li>
         <li><b>Weapon bar</b>tap a weapon to switch</li><li><b>TANK</b>appears next to the tank</li>
         <li><b>VIEW</b>back view or first-person</li><li><b>II</b>pause</li>
@@ -2771,7 +2770,6 @@ if (TOUCH) {
     b.addEventListener('touchstart', e => { const t = e.changedTouches[0]; d.id = t.identifier; d.x = t.clientX; d.y = t.clientY; }, { passive: false });
     b.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === d.id) { lookMove(t.clientX - d.x, t.clientY - d.y); d.x = t.clientX; d.y = t.clientY; } }, { passive: false });
     const end = e => { for (const t of e.changedTouches) if (t.identifier === d.id) d.id = null; }; b.addEventListener('touchend', end); b.addEventListener('touchcancel', end); }
-  hold('bTurn', () => { if (turnLeft <= 0) turnLeft = Math.PI; });
   hold('bReload', () => reload());
   hold('bTank', () => useTank());
   hold('bView', () => toggleView());
