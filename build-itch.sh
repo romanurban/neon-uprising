@@ -8,3 +8,4 @@ cp itch/three.min.js dist/neon/
 rm -f dist/neon-uprising-itch.zip
 (cd dist/neon && zip -q -X ../neon-uprising-itch.zip index.html three.min.js)
 echo "Built dist/neon-uprising-itch.zip"
+cp dist/neon-uprising-itch.zip itch/neon-uprising-itch.zip
